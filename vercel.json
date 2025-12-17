@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/check_free_games",
+      "schedule": "30 3 * * *"
+    }
+  ]
+}

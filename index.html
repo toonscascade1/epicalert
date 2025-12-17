@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Epic Free Games Notifier Status</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f172a;
+      color: #e5e7eb;
+      margin: 0;
+      padding: 2rem;
+      display: flex;
+      justify-content: center;
+    }
+    .card {
+      background: #020617;
+      border-radius: 0.75rem;
+      padding: 1.5rem 2rem;
+      max-width: 640px;
+      width: 100%;
+      box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.5);
+      border: 1px solid #1f2937;
+    }
+    h1 {
+      font-size: 1.5rem;
+      margin-bottom: 0.75rem;
+    }
+    .status {
+      margin: 0.5rem 0 1rem;
+      font-weight: 600;
+    }
+    .ok {
+      color: #22c55e;
+    }
+    .warn {
+      color: #facc15;
+    }
+    .error {
+      color: #f97373;
+    }
+    ul {
+      padding-left: 1.2rem;
+    }
+    li {
+      margin-bottom: 0.25rem;
+    }
+    code {
+      background: #111827;
+      padding: 0.15rem 0.3rem;
+      border-radius: 0.25rem;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Epic Free Games Notifier</h1>
+    <p id="status" class="status">Loading status…</p>
+    <p id="summary"></p>
+    <h2>Recent forwarded games</h2>
+    <ul id="recent-list"></ul>
+    <p style="font-size: 0.8rem; opacity: 0.7;" id="timestamp"></p>
+  </div>
+
+  <script>
+    async function loadStatus() {
+      const statusEl = document.getElementById('status');
+      const summaryEl = document.getElementById('summary');
+      const listEl = document.getElementById('recent-list');
+      const tsEl = document.getElementById('timestamp');
+
+      try {
+        const res = await fetch('/api/status');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+
+        if (data.status !== 'ok') {
+          statusEl.textContent = 'Error loading status';
+          statusEl.className = 'status error';
+          summaryEl.textContent = data.message || '';
+          return;
+        }
+
+        const total = data.total_notified || 0;
+        statusEl.textContent =
+          total > 0
+            ? '✅ Messages have been forwarded to WhatsApp.'
+            : '⚠️ No forwarded messages recorded yet.';
+        statusEl.className = 'status ' + (total > 0 ? 'ok' : 'warn');
+
+        summaryEl.textContent = `Total games ever forwarded: ${total}`;
+
+        listEl.innerHTML = '';
+        (data.recent || []).forEach(item => {
+          const li = document.createElement('li');
+          li.textContent = `${item.title} (last notified at ${item.last_notified_at})`;
+          listEl.appendChild(li);
+        });
+
+        tsEl.textContent = `Server time (UTC): ${data.server_time_utc}`;
+      } catch (e) {
+        statusEl.textContent = 'Error contacting status API';
+        statusEl.className = 'status error';
+        summaryEl.textContent = String(e);
+      }
+    }
+
+    loadStatus();
+  </script>
+</body>
+</html>
+
+
